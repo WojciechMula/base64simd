@@ -322,11 +322,11 @@ namespace base64 {
                 "j              1b\n"
             "2:\n"
                 /* outputs */
-                :
+                : [input]  "+r" (input)
+                , [output] "+r" (out)
+                , [bytes]  "+r" (bytes)
                 /* inputs */
-                : [input]  "r" (input)
-                , [output] "r" (out)
-                , [bytes]  "r" (bytes)
+                :
                 , [lookup] "r" (base64::rvv::lookup_vlen16_m8)
                 , [input_inc] "i" (3 * VLEN * LMUL)
                 , [output_inc] "i" (4 * VLEN * LMUL)
