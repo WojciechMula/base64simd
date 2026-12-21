@@ -8,14 +8,14 @@ namespace base64 {
             uint8_t* out = output;
 
             for (size_t i=0; i < size; i += 8*16) {
-                const size_t vlmax = __riscv_vsetvlmax_e8m8();
-                const vuint8m8_t in = __riscv_vle8_v_u8m8(input, vlmax);
+                const size_t in_vl = __riscv_vsetvl_e8m8(8*16);
+                const vuint8m8_t in = __riscv_vle8_v_u8m8(input, in_vl);
                 int err_pos = -1;
 
                 const vuint8m8_t translated = lookup(in, err_pos);
 
-                if (err_pos >= 0) {
-                    throw invalid_input(i + err_pos, input[i + err_pos]);
+                if (err_pos >= 0 && size_t(err_pos) < in_vl) {
+                    throw invalid_input(i + err_pos, input[err_pos]);
                 }
 
                 const vuint8m8_t result = pack(translated);
@@ -24,6 +24,7 @@ namespace base64 {
                 const size_t vl = __riscv_vsetvl_e8m8(vecsize);
 
                 __riscv_vse8_v_u8m8(out, result, vl);
+                input += 8*16;
                 out += vl;
             }
         }
@@ -40,7 +41,7 @@ namespace base64 {
             uint8_t* out = output;
 
             while (size >= VEC_LEN) {
-                const size_t vl = __riscv_vsetvl_e8m8(size);
+                const size_t vl = __riscv_vsetvl_e8m8(VEC_LEN);
                 const vuint8m8_t in = __riscv_vle8_v_u8m8(input, vl);
                 int err_pos = -1;
 
@@ -49,7 +50,7 @@ namespace base64 {
                 if (err_pos >= 0) {
                     if (size_t(err_pos) < vl) {
                         const size_t offset = input - start;
-                        throw invalid_input(offset + err_pos, input[offset + err_pos]);
+                        throw invalid_input(offset + err_pos, input[err_pos]);
                     }
                 }
 
@@ -77,8 +78,8 @@ namespace base64 {
                 }
 
                 if (stash_size >= VEC_LEN) {
-                    size_t vlmax = __riscv_vsetvlmax_e8m8();
-                    const vuint8m8_t translated = __riscv_vle8_v_u8m8(stash, vlmax);
+                    size_t stash_vl = __riscv_vsetvl_e8m8(VEC_LEN);
+                    const vuint8m8_t translated = __riscv_vle8_v_u8m8(stash, stash_vl);
 
                     const vuint8m8_t result = pack(translated);
                     const size_t vecsize = (VEC_LEN/4) * 3;
