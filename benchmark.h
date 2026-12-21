@@ -6,7 +6,7 @@
 #define READ_CYCLES(cycles)                                             \
     do {                                                                \
         uint64_t tmp{0};                                                \
-        __asm volatile("csrr %0, cycle\n"                               \
+        __asm volatile("rdtime %0\n"                                    \
             : "=r" (tmp)                                                \
         );                                                              \
         (cycles) = tmp;                                                 \
