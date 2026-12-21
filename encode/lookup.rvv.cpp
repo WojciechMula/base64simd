@@ -36,7 +36,7 @@ namespace base64 {
                 0,
                 0
             };
-            const size_t     vlmax     = __riscv_vsetvlmax_e8m1();
+            const size_t     vlmax     = __riscv_vsetvl_e8m1(sizeof(shift_lut_arr));
             const vuint8m1_t shift_lut = __riscv_vle8_v_u8m1(shift_lut_arr, vlmax);
 
             // read shift
@@ -68,7 +68,8 @@ namespace base64 {
         {
             const int8_t offsets[68] = {71, -4, -4, -4, -4, -4, -4, -4, -4, -4, -4, -19, -16, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-            vint8m1_t offset_vec = __riscv_vle8_v_i8m1(offsets, vl);
+            const size_t lut_vl = __riscv_vsetvl_e8m1(sizeof(offsets));
+            vint8m1_t offset_vec = __riscv_vle8_v_i8m1(offsets, lut_vl);
 
             vl = __riscv_vsetvlmax_e8m4();
             // reduce values 0-64 to 0-13

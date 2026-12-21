@@ -5,7 +5,7 @@
 void dump(const vuint8m1_t v) {
     uint8_t out[16];
 
-    const size_t vlmax = __riscv_vsetvlmax_e8m1();
+    const size_t vlmax = __riscv_vsetvl_e8m1(sizeof(out));
     __riscv_vse8_v_u8m1(out, v, vlmax);
 
     putchar('[');
