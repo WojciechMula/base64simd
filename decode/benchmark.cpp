@@ -40,7 +40,7 @@ private:
         if (!quiet) {
             printf("input size: %lu\n", get_input_size());
             printf("number of iterations: %u\n", iterations);
-            printf("We report the time in cycles per output byte.\n");
+            printf("We report the time in " BENCHMARK_UNIT "s per output byte.\n");
             printf("For reference, we present the time needed to copy %zu bytes.\n", get_output_size());
         }
 

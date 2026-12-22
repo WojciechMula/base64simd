@@ -26,7 +26,7 @@ public:
 
 private:
     virtual void custom_initialize() override {
-        printf("We report the time in cycles per input byte.\n");
+        printf("We report the time in " BENCHMARK_UNIT "s per input byte.\n");
         printf("For reference, we present the time needed to copy %zu bytes.\n", get_input_size());
 
         BEST_TIME(/**/, ::memcpy(output.get(), input.get(), get_input_size()), "memcpy", iterations, get_input_size());
