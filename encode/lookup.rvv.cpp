@@ -56,10 +56,8 @@ namespace base64 {
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
         };
 
-        vuint8m8_t lookup_wide_gather(vuint8m8_t indices, size_t /*unused*/) {
-            const size_t vl = __riscv_vsetvlmax_e8m8();
-
-            const vuint8m8_t lookup = __riscv_vle8_v_u8m8(lookup_vlen16_m8, vl);
+        vuint8m8_t lookup_wide_gather(vuint8m8_t indices, size_t vl) {
+            const vuint8m8_t lookup = __riscv_vle8_v_u8m8(lookup_vlen16_m8, 64);
 
             return __riscv_vrgather_vv_u8m8(lookup, indices, vl);
         }

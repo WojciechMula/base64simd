@@ -61,11 +61,11 @@ namespace base64 {
 
             uint8_t* out = output;
 
-            const size_t     vl   = __riscv_vsetvlmax_e8m1();
+            const size_t     vl   = __riscv_vsetvl_e8m1(16);
             const vuint8m1_t shuf = __riscv_vle8_v_u8m1(expand_vlen16_m8, vl);
 
-            while (bytes > 0) {
-                const vuint8m1_t in = __riscv_vle8_v_u8m1(input, vl);
+            while (bytes >= 3*4) {
+                const vuint8m1_t in = __riscv_vle8_v_u8m1(input, 3*4);
                 input += 3*4;
                 bytes -= 3*4;
 
@@ -114,12 +114,12 @@ namespace base64 {
 
             uint8_t* out = output;
 
-            const size_t     vl   = __riscv_vsetvlmax_e8m8();
+            const size_t     vl   = __riscv_vsetvl_e8m8(sizeof(expand_vlen16_m8));
             const vuint8m8_t shuf = __riscv_vle8_v_u8m8(expand_vlen16_m8, vl);
 
             const size_t step = 3*(4*8);
             while (bytes >= step) {
-                const vuint8m8_t in = __riscv_vle8_v_u8m8(input, vl);
+                const vuint8m8_t in = __riscv_vle8_v_u8m8(input, step);
                 input += step;
                 bytes -= step;
 
@@ -172,10 +172,12 @@ namespace base64 {
             size_t vlmax_e8m1 = __riscv_vsetvlmax_e8m1();
             size_t vlmax_e32m4 = __riscv_vsetvlmax_e32m4();
 
-            const uint8_t gather_index_lmul4[32] = {1, 0, 2, 1, 4, 3, 5, 4, 7, 6, 8, 7, 10, 9, 11, 10, 13, 12, 14, 13, 16, 15, 17, 16, 19, 18, 20, 19, 22, 21, 23, 22};
-
-            const size_t idx_vl = __riscv_vsetvl_e8m1(sizeof(gather_index_lmul4));
-            const vuint8m1_t vec_index_e8m1 = __riscv_vle8_v_u8m1(gather_index_lmul4, idx_vl);
+            // Each m1 gather needs a full register of indices.
+            if (vlmax_e8m1 > sizeof(expand_vlen16_m8)) {
+                base64::scalar::encode32(input, bytes, output);
+                return;
+            }
+            const vuint8m1_t vec_index_e8m1 = __riscv_vle8_v_u8m1(expand_vlen16_m8, vlmax_e8m1);
 
             size_t input_slice_e8m4 = (vlmax_e8m4 / 4) * 3;
             size_t input_slice_e8m1 = (vlmax_e8m1 / 4) * 3;
@@ -258,14 +260,16 @@ namespace base64 {
 
             asm volatile (
                 // preload 64-byte lookup for conversion from 6-bit values into Base64 ASCII values
-                "vsetvli        t0, zero, e8, m8, ta, ma\n"
-                "vl8re8.v       v24, (%[lookup])\n"
+                "li             t0, 64\n"
+                "vsetvli        t0, t0, e8, m8, ta, ma\n"
+                "vle8.v         v24, (%[lookup])\n"
             "1:\n"
                 // while (bytes >= input_inc)
                 "li             t0, %[input_inc]\n"
                 "bltu           %[bytes], t0, 2f\n"
 
-                "vsetvli        t0, zero, e8, m2, ta, ma\n"
+                "li             t0, (%[output_inc] / 4)\n"
+                "vsetvli        t0, t0, e8, m2, ta, ma\n"
                 "vlseg3e8.v     v0, (%[input])\n"
                 // [CCdddddd|bbbbcccc|aaaaaaBB] x VLEN x LMUL
                 //   byte 2   byte 1   byte 0
@@ -310,7 +314,8 @@ namespace base64 {
                 "vsetvli        t0, zero, e8, m8, ta, ma\n"
                 "vrgather.vv    v8, v24, v0\n"
 
-                "vsetvli        t0, zero, e8, m2, ta, ma\n"
+                "li             t0, (%[output_inc] / 4)\n"
+                "vsetvli        t0, t0, e8, m2, ta, ma\n"
                 "vsseg4e8.v     v8, (%[output])\n"
 
                 "li             t0, %[output_inc]\n"
@@ -346,7 +351,7 @@ namespace base64 {
 
             const size_t VLEN = 16;
             const size_t LMUL = 8;
-            const size_t vl = __riscv_vsetvlmax_e8m8();
+            const size_t vl = __riscv_vsetvl_e8m8(VLEN * LMUL);
 
             const size_t input_inc  = 3 * (VLEN * LMUL);
             const size_t output_inc = 4 * (VLEN * LMUL);
