@@ -5,7 +5,7 @@
 void dump(const vuint8m1_t v) {
     uint8_t out[16];
 
-    const size_t vlmax = __riscv_vsetvlmax_e8m1();
+    const size_t vlmax = __riscv_vsetvl_e8m1(sizeof(out));
     __riscv_vse8_v_u8m1(out, v, vlmax);
 
     putchar('[');
@@ -22,7 +22,7 @@ void dump(const vuint8m1_t v) {
 void dump(const vuint8m8_t v) {
     uint8_t out[16*8];
 
-    const size_t vlmax = __riscv_vsetvlmax_e8m8();
+    const size_t vlmax = __riscv_vsetvl_e8m8(sizeof(out) / sizeof(out[0]));
     __riscv_vse8_v_u8m8(out, v, vlmax);
 
     putchar('[');
@@ -39,7 +39,7 @@ void dump(const vuint8m8_t v) {
 void dump(const vuint16m1_t v) {
     uint16_t out[16];
 
-    const size_t vlmax = __riscv_vsetvlmax_e16m1();
+    const size_t vlmax = __riscv_vsetvl_e16m1(sizeof(out) / sizeof(out[0]));
     __riscv_vse16_v_u16m1(out, v, vlmax);
 
     putchar('[');
@@ -56,7 +56,7 @@ void dump(const vuint16m1_t v) {
 void dump(const vuint16m8_t v) {
     uint16_t out[16*8];
 
-    const size_t vlmax = __riscv_vsetvlmax_e16m1();
+    const size_t vlmax = __riscv_vsetvl_e16m8(sizeof(out) / sizeof(out[0]));
     __riscv_vse16_v_u16m8(out, v, vlmax);
 
     putchar('[');
@@ -73,7 +73,7 @@ void dump(const vuint16m8_t v) {
 void dump(const vuint32m8_t v) {
     uint32_t out[16/4 * 8];
 
-    const size_t vlmax = __riscv_vsetvlmax_e32m8();
+    const size_t vlmax = __riscv_vsetvl_e32m8(sizeof(out) / sizeof(out[0]));
     __riscv_vse32_v_u32m8(out, v, vlmax);
 
     putchar('[');

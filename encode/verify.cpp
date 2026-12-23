@@ -333,7 +333,7 @@ void test_rvv_vlen16_m1(const char* name, LOOKUP_FN fn) {
 
             input[byte] = i;
 
-            const size_t vl = __riscv_vsetvlmax_e8m1();
+            const size_t vl = __riscv_vsetvl_e8m1(N);
             vuint8m1_t in   = __riscv_vle8_v_u8m1(input, vl);
             vuint8m1_t out  = fn(in, vl);
 
@@ -380,7 +380,7 @@ void test_rvv_vlen16_m8(const char* name, LOOKUP_FN fn) {
         for (unsigned i=0; i < 64; i++) {
             input[byte] = i;
 
-            const size_t vl = __riscv_vsetvlmax_e8m8();
+            const size_t vl = __riscv_vsetvl_e8m8(N);
             vuint8m8_t in   = __riscv_vle8_v_u8m8(input, vl);
             vuint8m8_t out  = fn(in, vl);
 
