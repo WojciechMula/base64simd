@@ -27,7 +27,7 @@ namespace base64 {
         }
 
         vuint8m8_t lookup_vlen16_m8(const vuint8m8_t input, int& err_pos) {
-            const size_t vl             = __riscv_vsetvlmax_e8m8();
+            const size_t vl             = __riscv_vsetvl_e8m8(sizeof(lookup::lookup_vlen16_m8));
             // input[i] & 0x7f => base64 characters or 0x80 on error
             const vuint8m8_t lookup     = __riscv_vle8_v_u8m8(lookup::lookup_vlen16_m8, vl);
             const vuint8m8_t translated = __riscv_vrgather_vv_u8m8(lookup, input, vl);
@@ -42,7 +42,7 @@ namespace base64 {
         }
 
         vuint8m8_t lookup_vlen16_m8_omit_ws(const vuint8m8_t input, int& err_pos) {
-            const size_t vl             = __riscv_vsetvlmax_e8m8();
+            const size_t vl             = __riscv_vsetvl_e8m8(sizeof(lookup::lookup_vlen16_m8_omit_ws));
             const vuint8m8_t lookup     = __riscv_vle8_v_u8m8(lookup::lookup_vlen16_m8_omit_ws, vl);
             const vuint8m8_t translated = __riscv_vrgather_vv_u8m8(lookup, input, vl);
 
