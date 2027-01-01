@@ -22,9 +22,9 @@ namespace base64 {
         }
 
         vuint8m8_t pack_vlen16_m8(vuint8m8_t input) {
-            const size_t vlmax = __riscv_vsetvlmax_e8m8();
+            const size_t vl8 = __riscv_vsetvl_e8m8(sizeof(pack::lookup_vlen16_m8));
 
-            const vuint8m8_t lookup_pack = __riscv_vle8_v_u8m8(pack::lookup_vlen16_m8, vlmax);
+            const vuint8m8_t lookup_pack = __riscv_vle8_v_u8m8(pack::lookup_vlen16_m8, vl8);
 
             // input:  packed_dword([00dddddd|00cccccc|00bbbbbb|00aaaaaa])
 
@@ -58,14 +58,15 @@ namespace base64 {
             // abcd:   packed_dword([00000000|aaaaaabb|bbbbcccc|ccdddddd])
             const vuint32m8_t abcd = __riscv_vor_vv_u32m8(cd1, ab1, vl);
 
-            const size_t vl1 = __riscv_vsetvlmax_e8m8();
-
             // pack 3 byte-groups into continous array
-            return __riscv_vrgather_vv_u8m8(__riscv_vreinterpret_v_u32m8_u8m8(abcd), lookup_pack, vl1);
+            return __riscv_vrgather_vv_u8m8(__riscv_vreinterpret_v_u32m8_u8m8(abcd), lookup_pack, vl8);
         }
 
         vuint8m8_t pack_vlen16_m8_ver2(vuint8m8_t input) {
-            const size_t vl = __riscv_vsetvlmax_e8m8();
+            constexpr size_t block_bytes = 16 * 8;
+            const size_t vl = __riscv_vsetvl_e8m8(block_bytes);
+            const size_t vl16 = __riscv_vsetvl_e16m8(block_bytes / 2);
+            const size_t vl32 = __riscv_vsetvl_e32m8(block_bytes / 4);
 
             // input:  packed_dword([00dddddd|00ccccCC|00BBbbbb|00aaaaaa])
 
@@ -74,38 +75,38 @@ namespace base64 {
             // input:  packed_dword([00dddddd|00ccccCC|00BBbbbb|00aaaaaa])
             //                           CC << 14         aaaaaa << 10
             // t0 =    packed_dword([CC000000|00000000|aaaaaa00|00000000])
-            const vuint32m8_t s0 = __riscv_vmv_v_x_u32m8(0x000e000a, vl);
-            const vuint16m8_t t0 = __riscv_vsll_vv_u16m8(input16, __riscv_vreinterpret_v_u32m8_u16m8(s0), vl);
+            const vuint32m8_t s0 = __riscv_vmv_v_x_u32m8(0x000e000a, vl32);
+            const vuint16m8_t t0 = __riscv_vsll_vv_u16m8(input16, __riscv_vreinterpret_v_u32m8_u16m8(s0), vl16);
 
             // input:  packed_dword([00dddddd|00ccccCC|00BBbbbb|00aaaaaa])
             //                          cccc >> 2        BBbbbb >> 4
             // t1 =    packed_dword([0000dddd|dd00cccc|000000BB|bbbb00aa])
             //                           ^^^^^^^                ^^^^^^^^
             //                           garbage                garbage
-            const vuint32m8_t s1 = __riscv_vmv_v_x_u32m8(0x00020004, vl);
-            const vuint16m8_t t1 = __riscv_vsrl_vv_u16m8(input16, __riscv_vreinterpret_v_u32m8_u16m8(s1), vl);
+            const vuint32m8_t s1 = __riscv_vmv_v_x_u32m8(0x00020004, vl32);
+            const vuint16m8_t t1 = __riscv_vsrl_vv_u16m8(input16, __riscv_vreinterpret_v_u32m8_u16m8(s1), vl16);
 
             // t2 =    packed_dword([00000000|0000cccc|000000BB|00000000])
-            const vuint32m8_t t2 = __riscv_vand_vx_u32m8(__riscv_vreinterpret_v_u16m8_u32m8(t1), 0x000f0300, vl);
+            const vuint32m8_t t2 = __riscv_vand_vx_u32m8(__riscv_vreinterpret_v_u16m8_u32m8(t1), 0x000f0300, vl32);
 
             // t3 =    packed_dword([CC000000|0000cccc|aaaaaaBB|00000000])
-            const vuint32m8_t t3 = __riscv_vor_vv_u32m8(__riscv_vreinterpret_v_u16m8_u32m8(t0), t2, vl);
+            const vuint32m8_t t3 = __riscv_vor_vv_u32m8(__riscv_vreinterpret_v_u16m8_u32m8(t0), t2, vl32);
 
             // input:  packed_dword([00dddddd|00ccccCC|00BBbbbb|00aaaaaa])
             // t4 =    packed_dword([ccCC00BB|bbbb00aa|aaaa0000|00000000])
-            const vuint32m8_t t4 = __riscv_vsll_vx_u32m8(__riscv_vreinterpret_v_u16m8_u32m8(input16), 12, vl);
+            const vuint32m8_t t4 = __riscv_vsll_vx_u32m8(__riscv_vreinterpret_v_u16m8_u32m8(input16), 12, vl32);
 
             // t5 =    packed_dword([00000000|bbbb0000|00000000|00000000])
-            const vuint32m8_t t5 = __riscv_vand_vx_u32m8(t4, 0x00f00000, vl);
+            const vuint32m8_t t5 = __riscv_vand_vx_u32m8(t4, 0x00f00000, vl32);
 
             // t6 =    packed_dword([CC000000|bbbbcccc|aaaaaaBB|00000000])
-            const vuint32m8_t t6 = __riscv_vor_vv_u32m8(t5, t3, vl);
+            const vuint32m8_t t6 = __riscv_vor_vv_u32m8(t5, t3, vl32);
 
             // t7 =    packed_dword([00dddddd|00000000|00000000|00000000])
-            const vuint32m8_t t7 = __riscv_vand_vx_u32m8(__riscv_vreinterpret_v_u16m8_u32m8(input16), 0x3f000000, vl);
+            const vuint32m8_t t7 = __riscv_vand_vx_u32m8(__riscv_vreinterpret_v_u16m8_u32m8(input16), 0x3f000000, vl32);
 
             // t8 =    packed_dword([CCdddddd|bbbbcccc|aaaaaa00|00000000])
-            const vuint32m8_t t8 = __riscv_vor_vv_u32m8(t6, t7, vl);
+            const vuint32m8_t t8 = __riscv_vor_vv_u32m8(t6, t7, vl32);
 
             // XXX: GCC 13.2.0 does not support intrinsic `__riscv_vreinterpret_v_u8m1_b1`
             #if 0
